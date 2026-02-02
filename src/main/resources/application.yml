@@ -1,0 +1,82 @@
+# Service A Configuration
+server:
+  port: 8080
+
+spring:
+  application:
+    name: service-a
+
+# Service B URL
+service-b:
+  url: http://localhost:8081
+
+# Resilience4j Configuration
+resilience4j:
+  # Retry Configuration
+  retry:
+    instances:
+      serviceB:
+        max-attempts: 3  # Retry tối đa 3 lần
+        wait-duration: 1s  # Đợi 1 giây giữa các lần retry
+        enable-exponential-backoff: true  # Exponential backoff: 1s, 2s, 4s
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - org.springframework.web.client.HttpServerErrorException
+          - org.springframework.web.client.ResourceAccessException
+          - java.net.ConnectException
+        ignore-exceptions:
+          - org.springframework.web.client.HttpClientErrorException
+
+  # Circuit Breaker Configuration
+  circuitbreaker:
+    instances:
+      serviceB:
+        failure-rate-threshold: 50  # Mở circuit khi 50% request lỗi
+        slow-call-rate-threshold: 50  # Mở circuit khi 50% request chậm
+        slow-call-duration-threshold: 3s  # Request > 3s = chậm
+        wait-duration-in-open-state: 10s  # Đợi 10s trước khi chuyển sang HALF_OPEN
+        permitted-number-of-calls-in-half-open-state: 3  # Cho phép 3 request test trong HALF_OPEN
+        sliding-window-size: 10  # Đếm 10 request gần nhất
+        sliding-window-type: COUNT_BASED  # Đếm theo số lượng request
+        minimum-number-of-calls: 5  # Cần ít nhất 5 request mới tính failure rate
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - org.springframework.web.client.HttpServerErrorException
+          - org.springframework.web.client.ResourceAccessException
+          - java.net.ConnectException
+
+  # Rate Limiter Configuration
+  ratelimiter:
+    instances:
+      serviceB:
+        limit-for-period: 2  # Tối đa 2 request
+        limit-refresh-period: 10s  # Mỗi 10 giây
+        timeout-duration: 0s  # Không đợi, reject ngay nếu vượt limit
+
+  # Bulkhead Configuration
+  bulkhead:
+    instances:
+      serviceB:
+        max-concurrent-calls: 2  # Tối đa 2 request đồng thời
+        max-wait-duration: 0ms  # Không đợi, reject ngay nếu full
+
+# Actuator endpoints (optional - for monitoring)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,circuitbreakers,ratelimiters
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+    ratelimiters:
+      enabled: true
+
+# Logging
+logging:
+  level:
+    io.github.resilience4j: DEBUG
+    com.example.demo: INFO

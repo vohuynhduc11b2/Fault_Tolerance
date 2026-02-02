@@ -1,0 +1,22 @@
+# Service B Configuration (Unstable Service)
+server:
+  port: 8081
+
+spring:
+  application:
+    name: service-b
+
+# Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+
+# Logging
+logging:
+  level:
+    com.example.demo: INFO
